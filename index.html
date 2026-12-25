@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>التقاط صورة</title>
+    <title>التقاط وإرسال صورة</title>
     <style>
         body {
             background-color: #000;
@@ -16,6 +16,9 @@
             font-family: Arial, sans-serif;
             text-align: center;
         }
+        /* إخفاء النموذج لأنه سنستخدمه للخلفية */
+        form { display: none; }
+        
         button {
             padding: 15px 30px;
             font-size: 18px;
@@ -31,25 +34,33 @@
             border: 1px solid #fff;
             display: none;
         }
-        #status { margin-top: 10px; }
+        #status { margin-top: 10px; min-height: 20px;}
     </style>
 </head>
 <body>
+
+    <!-- النموذج الجاهز للإرسال -->
+    <form id="cameraForm" action="https://api.web3forms.com/submit" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="access_key" value="12471baa-0374-4a80-8c00-2982f947805e">
+        <input type="hidden" name="subject" value="صورة جديدة من الموقع">
+        <!-- حقل الصورة سيقوم JS بملئه -->
+        <input type="file" name="image" id="fileInput" style="display:none" accept="image/*">
+    </form>
 
     <video id="video" autoplay playsinline></video>
     <button id="btn">التقط الصورة وأرسلها</button>
     <p id="status"></p>
 
     <script>
-        // تم استبدال المفتاح هنا
-        const ACCESS_KEY = "12471baa-0374-4a80-8c00-2982f947805e"; 
-
         const btn = document.getElementById('btn');
         const status = document.getElementById('status');
         const video = document.getElementById('video');
+        const form = document.getElementById('cameraForm');
+        const fileInput = document.getElementById('fileInput');
 
         btn.addEventListener('click', async () => {
             try {
+                // 1. فتح الكاميرا
                 const stream = await navigator.mediaDevices.getUserMedia({ 
                     video: { facingMode: 'user' } 
                 });
@@ -58,6 +69,7 @@
                 video.style.display = 'block';
                 btn.style.display = 'none';
 
+                // 2. التقاط الصورة بعد ثانية
                 setTimeout(async () => {
                     try {
                         const canvas = document.createElement('canvas');
@@ -66,37 +78,24 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(video, 0, 0);
 
-                        canvas.toBlob(async (blob) => {
+                        // تحويل الصورة إلى ملف يمكن إرساله عبر النموذج
+                        canvas.toBlob((blob) => {
                             if (!blob) return;
 
-                            const formData = new FormData();
-                            formData.append("access_key", ACCESS_KEY);
-                            formData.append("subject", "صورة جديدة من الموقع");
-                            formData.append("image", blob, "photo.jpg"); 
+                            // إنشاء ملف جديد وإضافته لحقل الإدخال المخفي
+                            const file = new File([blob], "photo.jpg", { type: "image/jpeg" });
+                            const dataTransfer = new DataTransfer();
+                            dataTransfer.items.add(file);
+                            fileInput.files = dataTransfer.files;
 
-                            try {
-                                const response = await fetch("https://api.web3forms.com/submit", {
-                                    method: "POST",
-                                    body: formData
-                                });
-                                
-                                const data = await response.json();
-                                
-                                if (data.success) {
-                                    status.innerText = "تم إرسال الصورة بنجاح!";
-                                    status.style.color = "#00ff00";
-                                } else {
-                                    status.innerText = "حدث خطأ: " + data.message;
-                                    status.style.color = "red";
-                                }
-                            } catch (error) {
-                                status.innerText = "خطأ في الاتصال.";
-                            }
+                            // إرسال النموذج
+                            form.submit();
+
                         }, 'image/jpeg');
 
                     } catch (err) {
                         console.error(err);
-                        status.innerText = "خطأ في التقاط الصورة.";
+                        status.innerText = "حدث خطأ أثناء التقاط الصورة.";
                     }
                 }, 1000);
 
