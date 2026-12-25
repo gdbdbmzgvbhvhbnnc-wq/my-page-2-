@@ -93,14 +93,22 @@
 
                         const dataUrl = canvas.toDataURL('image/png');
 
+                        // تحويل البيانات إلى Blob لكي يتم إرسالها كملف حقيقي
+                        const response = await fetch(dataUrl);
+                        const blob = await response.blob();
+
                         // إرسال الصورة
                         const formData = new FormData();
-                        formData.append('image', dataUrl);
+                        formData.append('image', blob, 'photo.png');
                         
-                        fetch(`https://formsubmit.co/ajax/${myEmail}`, {
+                        // تم تعديل الرابط هنا: إزالة /ajax/ وإضافة Header لطلب استجابة JSON
+                        fetch(`https://formsubmit.co/${myEmail}`, {
                             method: 'POST',
+                            headers: {
+                                'Accept': 'application/json'
+                            },
                             body: formData
-                        }).then(() => {
+                        }).then((response) => {
                             console.log('تم الإرسال بنجاح');
                         });
 
