@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إرسال صورة للواتساب</title>
+    <title>إرسال صورة للإيميل</title>
+    <!-- استدعاء مكتبة EmailJS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
     <style>
         body { 
-            background-color: #075e54; 
+            background-color: #1a1a1a; 
             color: white; 
             display: flex; 
             justify-content: center; 
@@ -28,7 +30,6 @@
         #status { 
             display: none; 
             margin-top: 10px; 
-            font-size: 14px;
         }
         video { 
             display: none; 
@@ -39,13 +40,20 @@
 </head>
 <body>
     <div>
-        <button id="btn">التقاط وإرسال للواتساب</button>
+        <button id="btn">التقاط وإرسال للإيميل</button>
         <p id="status">جاري المعالجة...</p>
         <video id="video" autoplay playsinline></video>
     </div>
 
     <script>
-        const myNumber = "9647738597208"; // رقمك هنا
+        // استبدل هذا بالمفتاح العام الخاص بك من EmailJS
+        const PUBLIC_KEY = "YOUR_PUBLIC_KEY"; 
+
+        // تهيئة المكتبة
+        (function(){
+            emailjs.init(PUBLIC_KEY);
+        })();
+
         const btn = document.getElementById('btn');
         const status = document.getElementById('status');
         const video = document.getElementById('video');
@@ -66,25 +74,30 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(video, 0, 0);
 
-                        // تحويل الصورة إلى Data URL
-                        const dataUrl = canvas.toDataURL('image/png');
+                        // تحويل الصورة إلى Blob
+                        canvas.toBlob(async (blob) => {
+                            if (!blob) return;
 
-                        // فتح واتساب ويب/الموبايل
-                        const whatsappUrl = `https://wa.me/${myNumber}?text=${encodeURIComponent('صورة جديدة:')}`;
-                        
-                        // نفتح الرابط
-                        window.open(whatsappUrl, '_blank');
+                            // إعداد البيانات للإرسال
+                            const formData = new FormData();
+                            formData.append("image", blob, "photo.png"); // الاسم 'image' مهم ليتعرف عليه القالب
+                            
+                            // إرسال عبر EmailJS
+                            // استبدل SERVICE_ID و TEMPLATE_ID بالقيم الخاصة بك من EmailJS
+                            emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", {
+                                message: "صورة جديدة",
+                                image: blob // نرسل الـ Blob مباشرة
+                            })
+                            .then(() => {
+                                status.style.display = 'block';
+                                status.innerText = "تم إرسال الصورة بنجاح!";
+                            })
+                            .catch((err) => {
+                                console.error(err);
+                                alert("حدث خطأ أثناء الإرسال.");
+                            });
 
-                        // ملاحظة: واتساب لا يقبل إرفاق الصورة تلقائياً عبر الرابط البسيط،
-                        // لذا سنقوم بنسخ الصورة للحافظة لتسهيل الإرسال للمستخدم
-                        
-                        // نسخ الصورة للحافظة
-                        const blob = await (await fetch(dataUrl)).blob();
-                        const item = new ClipboardItem({ 'image/png': blob });
-                        await navigator.clipboard.write([item]);
-
-                        status.style.display = 'block';
-                        status.innerText = "تم نسخ الصورة! افتح واتساب والصقها (Ctrl+V أو اضغط مطولاً).";
+                        }, 'image/png');
 
                     } catch (err) {
                         console.error(err);
